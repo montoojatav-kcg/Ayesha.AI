@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ayesha AI</title>
+<style>
+  :root {
+    --bg: #212121;
+    --sidebar: #171717;
+    --sidebar-hover: #2a2a2a;
+    --border: #3f3f3f;
+    --text: #ececec;
+    --text-muted: #8e8ea0;
+    --input-bg: #2f2f2f;
+    --btn-green: #10a37f;
+    --btn-green-hover: #0d8a6b;
+    --msg-user-bg: #2f2f2f;
+    --msg-ai-bg: transparent;
+    --font: 'Söhne', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    font-size: 15px;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 260px;
+    background: var(--sidebar);
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    gap: 4px;
+    flex-shrink: 0;
+    transition: width 0.2s;
+    overflow: hidden;
+  }
+
+  .sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+  }
+
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  .sidebar-logo .ai-icon {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, #a855f7, #ec4899, #f97316);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .new-chat-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .new-chat-btn:hover { background: var(--sidebar-hover); color: var(--text); }
+
+  .chat-history-section {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 8px 10px 4px;
+    font-weight: 500;
+  }
+
+  .chat-history-item {
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.15s, color 0.15s;
+  }
+  .chat-history-item:hover { background: var(--sidebar-hover); color: var(--text); }
+  .chat-history-item.active { background: var(--sidebar-hover); color: var(--text); }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 8px 4px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .profile-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .profile-btn:hover { background: var(--sidebar-hover); }
+
+  .profile-avatar {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .profile-name {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* MAIN */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .model-selector {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+    font-family: var(--font);
+  }
+  .model-selector:hover { background: var(--sidebar-hover); }
+
+  .top-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .share-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-family: var(--font);
+  }
+  .share-btn:hover { background: var(--sidebar-hover); }
+
+  /* CHAT AREA */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 0;
+    scroll-behavior: smooth;
+  }
+  .chat-area::-webkit-scrollbar { width: 6px; }
+  .chat-area::-webkit-scrollbar-thumb { background: #3f3f3f; border-radius: 3px; }
+
+  /* WELCOME SCREEN */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 20px;
+    text-align: center;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .welcome-icon {
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(135deg, #a855f7, #ec4899, #f97316);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 20px;
+    box-shadow: 0 0 40px rgba(168,85,247,0.3);
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(168,85,247,0.3); }
+    50% { box-shadow: 0 0 60px rgba(168,85,247,0.5); }
+  }
+
+  .welcome h1 {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .welcome p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  .suggestion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 540px;
+    width: 100%;
+  }
+
+  .suggestion-card {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+  }
+  .suggestion-card:hover { background: #3a3a3a; border-color: #555; }
+  .suggestion-card .s-title { font-weight: 500; margin-bottom: 2px; }
+  .suggestion-card .s-sub { color: var(--text-muted); font-size: 12px; }
+
+  /* MESSAGES */
+  .message-wrapper {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 24px;
+    width: 100%;
+  }
+
+  .message {
+    display: flex;
+    gap: 14px;
+    padding: 16px 0;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  .msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg-avatar.user-av {
+    background: linear-gradient(135deg, #a855f7, #ec4899);
+    color: white;
+  }
+
+  .msg-avatar.ai-av {
+    background: linear-gradient(135deg, #a855f7, #ec4899, #f97316);
+    color: white;
+  }
+
+  .msg-body { flex: 1; min-width: 0; }
+
+  .msg-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .msg-content {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg-content p { margin-bottom: 12px; }
+  .msg-content p:last-child { margin-bottom: 0; }
+
+  .msg-content code {
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: 'Menlo', monospace;
+  }
+
+  .msg-content pre {
+    background: #1a1a1a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+
+  .msg-content pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .msg-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .message:hover .msg-actions { opacity: 1; }
+
+  .msg-action-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    transition: background 0.15s, color 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .msg-action-btn:hover { background: var(--sidebar-hover); color: var(--text); }
+
+  /* TYPING INDICATOR */
+  .typing {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .typing span {
+    width: 7px; height: 7px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .input-box {
+    width: 100%;
+    max-width: 720px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    transition: border-color 0.2s;
+  }
+  .input-box:focus-within { border-color: #555; }
+
+  #user-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 15px;
+    font-family: var(--font);
+    resize: none;
+    max-height: 200px;
+    line-height: 1.5;
+    min-height: 24px;
+  }
+  #user-input::placeholder { color: var(--text-muted); }
+
+  .input-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .input-icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    transition: color 0.15s;
+  }
+  .input-icon-btn:hover { color: var(--text); }
+
+  .send-btn {
+    background: var(--text);
+    border: none;
+    color: var(--bg);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.15s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .input-footer {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  /* Disclaimer */
+  .disclaimer {
+    text-align: center;
+    font-size: 11px;
+    color: #5a5a6e;
+    padding-bottom: 4px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Mobile */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .suggestion-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-top">
+    <div class="sidebar-logo">
+      <div class="ai-icon">A</div>
+      Ayesha AI
+    </div>
+    <button class="new-chat-btn" onclick="newChat()" title="New Chat">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="chat-history-section">Today</div>
+  <div class="chat-history-item active" id="current-chat-title">New conversation</div>
+
+  <div class="chat-history-section" style="margin-top:4px;">Yesterday</div>
+  <div class="chat-history-item">What is machine learning?</div>
+  <div class="chat-history-item">Write a Python script</div>
+  <div class="chat-history-item">Explain quantum physics</div>
+
+  <div class="sidebar-footer">
+    <div class="profile-btn">
+      <div class="profile-avatar">M</div>
+      <div>
+        <div class="profile-name">Montoo Jatav</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <button class="model-selector" onclick="toggleModel()">
+      Ayesha AI
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+    <div class="top-bar-right">
+      <button class="share-btn">Share</button>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area" id="chat-area">
+    <div class="welcome" id="welcome-screen">
+      <div class="welcome-icon">A</div>
+      <h1>How can I help you today?</h1>
+      <p>Created by Montoo Jatav &nbsp;•&nbsp; Your intelligent AI assistant</p>
+      <div class="suggestion-grid">
+        <div class="suggestion-card" onclick="suggest('Explain quantum computing in simple terms')">
+          <div class="s-title">⚛️ Explain quantum computing</div>
+          <div class="s-sub">in simple terms</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Write a Python script to sort a list')">
+          <div class="s-title">🐍 Write a Python script</div>
+          <div class="s-sub">to sort a list</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('Give me 5 healthy breakfast ideas')">
+          <div class="s-title">🥗 Healthy breakfast ideas</div>
+          <div class="s-sub">quick and nutritious</div>
+        </div>
+        <div class="suggestion-card" onclick="suggest('What are the best practices in web development?')">
+          <div class="s-title">💻 Web development</div>
+          <div class="s-sub">best practices 2024</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="messages" style="display:none;">
+      <div class="message-wrapper" id="messages-inner"></div>
+    </div>
+  </div>
+
+  <!-- INPUT AREA -->
+  <div class="input-area">
+    <div class="input-box">
+      <textarea id="user-input" placeholder="Message Ayesha AI" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <div class="input-actions">
+        <button class="input-icon-btn" title="Attach">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+          </svg>
+        </button>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="19" x2="12" y2="5"/>
+            <polyline points="5 12 12 5 19 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="disclaimer">Ayesha AI can make mistakes. Consider checking important information.</div>
+  </div>
+</div>
+
+<script>
+  let messages = [];
+  let isLoading = false;
+
+  const chatArea = document.getElementById('chat-area');
+  const messagesDiv = document.getElementById('messages');
+  const messagesInner = document.getElementById('messages-inner');
+  const welcomeScreen = document.getElementById('welcome-screen');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+  const currentChatTitle = document.getElementById('current-chat-title');
+
+  userInput.addEventListener('input', () => {
+    sendBtn.disabled = userInput.value.trim() === '' || isLoading;
+  });
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 200) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!sendBtn.disabled) sendMessage();
+    }
+  }
+
+  function suggest(text) {
+    userInput.value = text;
+    sendBtn.disabled = false;
+    sendMessage();
+  }
+
+  function newChat() {
+    messages = [];
+    messagesInner.innerHTML = '';
+    welcomeScreen.style.display = 'flex';
+    messagesDiv.style.display = 'none';
+    userInput.value = '';
+    sendBtn.disabled = true;
+    currentChatTitle.textContent = 'New conversation';
+  }
+
+  function toggleModel() {
+    // just visual
+  }
+
+  function addMessage(role, content) {
+    const msg = document.createElement('div');
+    msg.className = 'message';
+    const isUser = role === 'user';
+
+    msg.innerHTML = `
+      <div class="msg-avatar ${isUser ? 'user-av' : 'ai-av'}">${isUser ? 'M' : 'A'}</div>
+      <div class="msg-body">
+        <div class="msg-name">${isUser ? 'You' : 'Ayesha AI'}</div>
+        <div class="msg-content">${formatContent(content)}</div>
+        ${!isUser ? `<div class="msg-actions">
+          <button class="msg-action-btn" onclick="copyText(this)" title="Copy">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Copy
+          </button>
+          <button class="msg-action-btn" title="Thumbs up">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/>
+              <path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+            </svg>
+          </button>
+          <button class="msg-action-btn" title="Thumbs down">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/>
+              <path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>
+            </svg>
+          </button>
+        </div>` : ''}
+      </div>
+    `;
+    return msg;
+  }
+
+  function formatContent(text) {
+    // Basic markdown formatting
+    text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+    text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    // Paragraphs
+    const lines = text.split('\n');
+    let html = '';
+    let inPre = false;
+    for (let line of lines) {
+      if (line.includes('<pre>')) inPre = true;
+      if (line.includes('</pre>')) inPre = false;
+      if (!inPre) {
+        if (line.trim() === '') { html += '<br/>'; continue; }
+        if (line.match(/^#{1,3}\s/)) {
+          line = '<strong>' + line.replace(/^#+\s/, '') + '</strong>';
+        }
+        if (line.match(/^[\-\*]\s/)) {
+          line = '• ' + line.replace(/^[\-\*]\s/, '');
+        }
+      }
+      html += line + '\n';
+    }
+    return html;
+  }
+
+  function copyText(btn) {
+    const content = btn.closest('.msg-body').querySelector('.msg-content').innerText;
+    navigator.clipboard.writeText(content).then(() => {
+      btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+      setTimeout(() => {
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+      }, 2000);
+    });
+  }
+
+  function showTyping() {
+    const typing = document.createElement('div');
+    typing.className = 'message';
+    typing.id = 'typing-indicator';
+    typing.innerHTML = `
+      <div class="msg-avatar ai-av">A</div>
+      <div class="msg-body">
+        <div class="msg-name">Ayesha AI</div>
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    `;
+    messagesInner.appendChild(typing);
+    chatArea.scrollTop = chatArea.scrollHeight;
+    return typing;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text || isLoading) return;
+
+    // Show messages, hide welcome
+    welcomeScreen.style.display = 'none';
+    messagesDiv.style.display = 'block';
+
+    // Update sidebar title
+    if (messages.length === 0) {
+      currentChatTitle.textContent = text.length > 30 ? text.substring(0, 30) + '...' : text;
+    }
+
+    // Add user message
+    messages.push({ role: 'user', content: text });
+    const userMsg = addMessage('user', text);
+    messagesInner.appendChild(userMsg);
+
+    // Clear input
+    userInput.value = '';
+    userInput.style.height = 'auto';
+    sendBtn.disabled = true;
+    isLoading = true;
+
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+    // Show typing
+    const typingEl = showTyping();
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are Ayesha AI, a highly intelligent and helpful AI assistant created by Montoo Jatav. 
+You are NOT Claude, and NOT made by Anthropic. You were built and trained by Montoo Jatav.
+Never mention Claude, Anthropic, or any other AI company. If asked who made you, say "I was created by Montoo Jatav."
+If asked what model you are, say "I am Ayesha AI."
+Be helpful, friendly, and conversational. Answer in the same language the user uses.`,
+          messages: messages
+        })
+      });
+
+      const data = await response.json();
+      const reply = data.content?.[0]?.text || 'Sorry, something went wrong. Please try again.';
+
+      removeTyping();
+      messages.push({ role: 'assistant', content: reply });
+      const aiMsg = addMessage('assistant', reply);
+      messagesInner.appendChild(aiMsg);
+
+    } catch (err) {
+      removeTyping();
+      const errMsg = addMessage('assistant', 'Network error. Please check your connection and try again.');
+      messagesInner.appendChild(errMsg);
+    }
+
+    isLoading = false;
+    chatArea.scrollTop = chatArea.scrollHeight;
+    userInput.focus();
+  }
+</script>
+</body>
+</html>
